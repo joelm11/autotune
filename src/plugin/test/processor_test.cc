@@ -101,10 +101,14 @@ TEST_F(ProcessorTest, ProcessesSineAndWritesWav) {
   EXPECT_GT(output.size(), 0u);
   EXPECT_NEAR(static_cast<double>(output.size()) / numSamples, 1.0, 0.2);
 
-  // Every block enqueues a magnitude-spectrum frame on the shared state.
+  // Every block enqueues a magnitude-spectrum frame for both the dry input and
+  // the pitch-shifted output on the shared state.
   FBuffer mag;
   EXPECT_TRUE(proc.state.spectra.try_dequeue(mag));
   EXPECT_FALSE(mag.empty());
+  FBuffer mag_shifted;
+  EXPECT_TRUE(proc.state.spectra_shifted.try_dequeue(mag_shifted));
+  EXPECT_FALSE(mag_shifted.empty());
 
   // Dump the output for offline listening / inspection.
   EXPECT_TRUE(

@@ -32,6 +32,8 @@ class Processor : public ProcessorBase {
     std::unique_ptr<FFTImpl> impl;
   };
 
+  void computeSpectrum(const FBuffer& src, FBuffer& mag);
+
   FFTContext fft;
   std::unique_ptr<PitchDetect> pd;
   std::unique_ptr<PitchCorrect> pc;

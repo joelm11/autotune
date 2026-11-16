@@ -1,5 +1,6 @@
 #include "processor.hh"
 
+#include <algorithm>
 #include <memory>
 
 #include "editor.hh"
@@ -44,13 +45,25 @@ void Processor::processBlock(juce::AudioBuffer<float>& buffer,
     buffer.copyFrom(0, 0, kCorrected.data(), kCorrected.size());
   }
 
-  // Spectrum
-  fft.impl->Forward(src, fft.out);
-  fft.mag[0] = 0;
-  for (int i = 1; i < fft.mag.size(); ++i) {
-    fft.mag[i] = (std::abs(fft.out[i]));
-  }
+  // Spectrum of the dry input.
+  computeSpectrum(src, fft.mag);
   state.spectra.enqueue(fft.mag);
+
+  // Spectrum of the pitch-shifted output. The corrector can return an empty
+  // buffer (e.g. while no pitch is detected), so zero-pad/truncate.
+  FBuffer corrected(src.size(), 0.0f);
+  const size_t corrected_n = std::min(corrected.size(), kCorrected.size());
+  std::copy_n(kCorrected.begin(), corrected_n, corrected.begin());
+  computeSpectrum(corrected, fft.mag);
+  state.spectra_shifted.enqueue(fft.mag);
+}
+
+void Processor::computeSpectrum(const FBuffer& src, FBuffer& mag) {
+  fft.impl->Forward(src, fft.out);
+  mag[0] = 0;
+  for (int i = 1; i < static_cast<int>(mag.size()); ++i) {
+    mag[i] = std::abs(fft.out[i]);
+  }
 }
 
 juce::AudioProcessorEditor* Processor::createEditor() {
